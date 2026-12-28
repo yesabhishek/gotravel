@@ -9,6 +9,7 @@ type Props = { city: City | null; onChoose: (city: City) => void };
 
 export function CityInput({ city, onChoose }: Props) {
   const id = useId();
+  const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   // null means "not editing": show the chosen city.
   const [draft, setDraft] = useState<string | null>(null);
@@ -51,6 +52,19 @@ export function CityInput({ city, onChoose }: Props) {
     return () => { clearTimeout(timer); abort.abort(); };
   }, [query]);
 
+  // Tapping elsewhere closes the list. A scroll ends in pointercancel, so it doesn't.
+  useEffect(() => {
+    let outside = false;
+    const down = (e: PointerEvent) => { outside = !box.current?.contains(e.target as Node); };
+    const up = () => { if (outside) setDraft(null); };
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("pointerup", up);
+    return () => {
+      document.removeEventListener("pointerdown", down);
+      document.removeEventListener("pointerup", up);
+    };
+  }, []);
+
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -66,7 +80,7 @@ export function CityInput({ city, onChoose }: Props) {
   }
 
   return (
-    <div className="city">
+    <div className="city" ref={box}>
       <input
         ref={input}
         value={draft ?? city?.name ?? ""}
@@ -83,7 +97,9 @@ export function CityInput({ city, onChoose }: Props) {
         enterKeyHint="go"
         onFocus={(e) => e.target.select()}
         onChange={(e) => { setDraft(e.target.value); enterPressed.current = false; }}
-        onBlur={() => setDraft(null)}
+        // Phones can drop focus by themselves, as when the keyboard closes. Only
+        // focus moving to something else means the search was abandoned.
+        onBlur={(e) => { if (e.relatedTarget) setDraft(null); }}
         onKeyDown={onKeyDown}
       />
       <AnimatePresence>
