@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Gabarito } from "next/font/google";
+import { gabarito } from "./font";
 import "./globals.css";
-
-const gabarito = Gabarito({ variable: "--font", subsets: ["latin", "latin-ext"] });
 
 export const metadata: Metadata = {
   title: "gotravel: where to go next, from where you are",

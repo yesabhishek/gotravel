@@ -1,4 +1,6 @@
 :root {
+  /* Light only: "only" also stops browsers from darkening the page themselves. */
+  color-scheme: only light;
   --paper: #fff;
   --ink: #000;
   --soft: #4a4a4a;
@@ -284,6 +286,11 @@ dd { margin: 0; }
 footer { margin-top: 3rem; padding-top: 1.5rem; border-top: var(--edge); color: var(--soft); font-size: 0.9375rem; }
 footer h2 { font-size: 1.125rem; color: var(--ink); }
 footer p { margin-top: 0.5rem; max-width: 65ch; }
+
+/* Not found, and something went wrong */
+.lost { max-width: 40rem; min-height: 100dvh; margin: 0 auto; padding: 2rem clamp(1.25rem, 4vw, 4rem); display: grid; align-content: center; justify-items: start; }
+.lost h1 { margin-top: 0; }
+.lost p { margin: 1rem 0 1.5rem; font-size: 1.1875rem; color: var(--soft); }
 
 /* Side by side, the header is only half the page, so the GitHub logo goes to the page's own corner. */
 @media (min-width: 861px) {
