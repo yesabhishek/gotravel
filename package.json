@@ -1,0 +1,36 @@
+{
+  "name": "gotravel",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "climate": "node scripts/build-climate.mjs",
+    "test": "vitest run",
+    "airports": "node scripts/build-airports.mjs"
+  },
+  "dependencies": {
+    "countries-list": "^3.4.1",
+    "d3-geo": "^3.1.2",
+    "motion": "^15.0.3",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "^3.1.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,23 @@
+/** Airports that serve each destination, best first. Keys are ids from destinations.ts. */
+export const GATEWAYS: Record<string, string[]> = {
+  "bangkok-th": ["BKK", "DMK"], "chiang-mai-th": ["CNX"], "phuket-th": ["HKT"], "hanoi-vn": ["HAN"], "da-nang-vn": ["DAD"],
+  "bali-id": ["DPS"], "yogyakarta-id": ["YIA", "JOG"], "kuala-lumpur-my": ["KUL"], "penang-my": ["PEN"], "singapore-sg": ["SIN"],
+  "siem-reap-kh": ["SAI"], "luang-prabang-la": ["LPQ"], "cebu-ph": ["CEB"], "kandy-lk": ["CMB"], "galle-lk": ["CMB"],
+  "kathmandu-np": ["KTM"], "paro-bt": ["PBH"], "male-mv": ["MLE"], "jaipur-in": ["JAI"], "goa-in": ["GOX", "GOI"],
+  "tokyo-jp": ["HND", "NRT"], "kyoto-jp": ["KIX", "ITM"], "sapporo-jp": ["CTS"], "seoul-kr": ["ICN", "GMP"], "taipei-tw": ["TPE", "TSA"],
+  "hong-kong-hk": ["HKG"], "beijing-cn": ["PEK", "PKX"], "chengdu-cn": ["TFU", "CTU"], "ulaanbaatar-mn": ["UBN"],
+  "almaty-kz": ["ALA"], "samarkand-uz": ["SKD"], "bishkek-kg": ["BSZ", "FRU"], "tbilisi-ge": ["TBS"], "yerevan-am": ["EVN"], "baku-az": ["GYD"],
+  "istanbul-tr": ["IST", "SAW"], "cappadocia-tr": ["ASR", "NAV"], "dubai-ae": ["DXB", "DWC", "SHJ"], "muscat-om": ["MCT"], "petra-jo": ["AMM", "AQJ"],
+  "cairo-eg": ["CAI", "SPX"], "marrakech-ma": ["RAK"], "tunis-tn": ["TUN"],
+  "nairobi-ke": ["NBO"], "zanzibar-tz": ["ZNZ"], "cape-town-za": ["CPT"], "port-louis-mu": ["MRU"], "mahe-sc": ["SEZ"], "accra-gh": ["ACC"], "windhoek-na": ["WDH"],
+  "lisbon-pt": ["LIS"], "porto-pt": ["OPO"], "seville-es": ["SVQ"], "barcelona-es": ["BCN"], "rome-it": ["FCO", "CIA"], "naples-it": ["NAP"], "venice-it": ["VCE", "TSF"],
+  "athens-gr": ["ATH"], "valletta-mt": ["MLA"], "limassol-cy": ["LCA", "PFO"], "dubrovnik-hr": ["DBV"], "kotor-me": ["TIV", "TGD"], "tirana-al": ["TIA"],
+  "belgrade-rs": ["BEG"], "sofia-bg": ["SOF"], "brasov-ro": ["OTP", "GHV"], "budapest-hu": ["BUD"], "prague-cz": ["PRG"], "krakow-pl": ["KRK"],
+  "vienna-at": ["VIE"], "munich-de": ["MUC"], "berlin-de": ["BER"], "paris-fr": ["CDG", "ORY"], "nice-fr": ["NCE"], "amsterdam-nl": ["AMS"], "interlaken-ch": ["ZRH", "BSL", "GVA"],
+  "london-gb": ["LHR", "LGW", "STN", "LTN", "LCY"], "edinburgh-gb": ["EDI"], "dublin-ie": ["DUB"], "copenhagen-dk": ["CPH"], "stockholm-se": ["ARN"],
+  "tromso-no": ["TOS"], "rovaniemi-fi": ["RVN"], "reykjavik-is": ["KEF"], "tallinn-ee": ["TLL"], "riga-lv": ["RIX"],
+  "mexico-city-mx": ["MEX", "NLU"], "oaxaca-mx": ["OAX"], "antigua-gt": ["GUA"], "la-fortuna-cr": ["SJO", "LIR"], "panama-city-pa": ["PTY"], "medellin-co": ["MDE"],
+  "cusco-pe": ["CUZ"], "quito-ec": ["UIO"], "la-paz-bo": ["LPB"], "rio-de-janeiro-br": ["GIG", "SDU"], "buenos-aires-ar": ["EZE", "AEP"], "santiago-cl": ["SCL"],
+  "montreal-ca": ["YUL"], "new-york-us": ["JFK", "EWR", "LGA"], "new-orleans-us": ["MSY"],
+  "sydney-au": ["SYD", "WSI"], "queenstown-nz": ["ZQN"], "nadi-fj": ["NAN"],
+};
