@@ -56,23 +56,50 @@ export function App() {
     }
   }, []);
 
+  const reset = useCallback(() => {
+    request.current?.abort();
+    clearTimeout(spinTimer.current);
+    setCity(null);
+    setLive(null);
+    setFailed(false);
+    setOpenId(null);
+    setHoverId(null);
+    setSpinId(null);
+    setBoosts(new Set());
+    setDays(7);
+  }, []);
+
+  function goHome() {
+    window.history.pushState(null, "", window.location.pathname);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    reset();
+    // Ready to type, except on touch screens, where this would pop the keyboard up.
+    if (window.matchMedia("(hover: hover)").matches) document.querySelector<HTMLInputElement>(".city input")?.focus();
+  }
+
   function choose(next: City) {
-    if (!city) setMonth(nextMonth());
+    if (!city) {
+      setMonth(nextMonth());
+      // A new history entry, so the browser's Back button returns to the start.
+      window.history.pushState(null, "", tripToUrl(next, nextMonth(), days));
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
     start(next);
   }
 
-  // Open a shared link straight into its results.
+  // Open a shared link straight into its results, and follow the browser's Back and Forward.
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const follow = () => {
       const trip = tripFromUrl(window.location.search);
-      if (!trip) return;
+      if (!trip) return reset();
       setMonth(trip.month ?? nextMonth());
       if (trip.days) setDays(trip.days);
       start(trip.city);
-    });
-    return () => clearTimeout(timer);
-  }, [start]);
+    };
+    const timer = setTimeout(follow);
+    window.addEventListener("popstate", follow);
+    return () => { clearTimeout(timer); window.removeEventListener("popstate", follow); };
+  }, [start, reset]);
 
   useEffect(() => {
     if (city) window.history.replaceState(null, "", tripToUrl(city, month, days));
@@ -129,11 +156,20 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <main className="app" data-stage={city ? "results" : "start"}>
         <header className="ask">
-          <p className="brand">gotravel</p>
+          <p className="brand">
+            {city ? (
+              <button type="button" className="home" onClick={goHome} aria-label="Back to the start">
+                <motion.i initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 26 }}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" /></svg>
+                </motion.i>
+                gotravel
+              </button>
+            ) : "gotravel"}
+          </p>
           <h1><span>Where should I go next from</span> <CityInput city={city} onChoose={choose} /></h1>
           <AnimatePresence initial={false}>
             {!city && (
-              <motion.div className="intro" exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3 }}>
+              <motion.div className="intro" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3 }}>
                 <p>We compare trip cost, exchange rates, weather, visas, festivals and politics, then rank the 20 best countries to visit from where you are.</p>
                 <p className="try">
                   Try

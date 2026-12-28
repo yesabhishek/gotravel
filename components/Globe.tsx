@@ -34,6 +34,10 @@ const shapeOf = (country: string) => COUNTRIES.find((c) => c.properties.name ===
 const DEG = 180 / Math.PI;
 const FLY_MS = 1900;
 const PLANE_MS = 1100;
+/** Past this many degrees from home a flat map smears countries beyond recognition, so it stops here. */
+const MAX_REACH = 112;
+/** How long a globe someone has spun stays put before it opens back into the map. */
+const REST_MS = 2500;
 const RING_HOURS = [3, 6, 9, 12, 15];
 const ringRadius = (hours: number) => ((hours - 0.6) * 850) / 111.19;
 const PLANE = "M11 0 3 -1.6 -1.5 -9 -4 -9 -1.8 -1.7 -7 -1.3 -9 -4 -10.5 -4 -9.4 0 -10.5 4 -9 4 -7 1.3 -1.8 1.7 -4 9 -1.5 9 3 1.6Z";
@@ -41,6 +45,8 @@ const PLANE = "M11 0 3 -1.6 -1.5 -9 -4 -9 -1.8 -1.7 -7 -1.3 -9 -4 -10.5 -4 -9.4 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+/** The same longitude, by the short way round. */
+const wrapLon = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
 
 /**
  * One family of azimuthal projections. At flat = 0 this is a globe seen from
@@ -86,6 +92,10 @@ export function Globe({ origin, picks, activeId, spinning, onHover, onSelect }: 
     offset: [0, 0] as Point,
     velocity: [0, 0] as Point,
     dragging: false,
+    // Folded back into a globe because someone is spinning it.
+    loose: false,
+    hovered: false,
+    touchedAt: 0,
     flat: 0,
     reach: 90,
     reachTo: 90,
@@ -99,13 +109,24 @@ export function Globe({ origin, picks, activeId, spinning, onHover, onSelect }: 
 
   useEffect(() => {
     const s = scene.current;
-    if (!origin) return;
+    if (!origin) {
+      if (!s.home) return;
+      // Back to the start: fold up and carry on turning from here.
+      s.center = [s.center[0] + s.offset[0], clamp(s.center[1] + s.offset[1], -80, 80)];
+      s.offset = [0, 0];
+      s.velocity = [0, 0];
+      s.home = s.fly = null;
+      s.loose = false;
+      s.rays.clear();
+      return;
+    }
     const to: Point = [origin.lon, origin.lat];
     s.fly = { from: [s.center[0] + s.offset[0], clamp(s.center[1] + s.offset[1], -85, 85)], to, flat: s.flat, reach: s.reach, start: performance.now() };
     s.offset = [0, 0];
     s.velocity = [0, 0];
     s.home = to;
-    s.reachTo = 125;
+    s.loose = false;
+    s.reachTo = MAX_REACH;
     s.rays.clear();
   }, [origin]);
 
@@ -117,7 +138,8 @@ export function Globe({ origin, picks, activeId, spinning, onHover, onSelect }: 
     if (!origin || !picks.length) return;
 
     const farthest = Math.max(...picks.map((p) => p.km)) / 111.19;
-    s.reachTo = clamp(farthest * 1.13, 32, 172);
+    s.reachTo = clamp(farthest * 1.13, 32, MAX_REACH);
+    s.loose = false;
 
     const landing = s.fly ? Math.max(0, FLY_MS * 0.72 - (performance.now() - s.fly.start)) : 0;
     const nearestFirst = [...picks].sort((a, b) => a.km - b.km);
@@ -131,6 +153,8 @@ export function Globe({ origin, picks, activeId, spinning, onHover, onSelect }: 
   useEffect(() => {
     const s = scene.current;
     s.active = activeId;
+    // Choosing from the list brings the map back. Choosing a pin on the globe does not.
+    if (activeId && !s.hovered) s.loose = false;
     s.spinning = spinning;
     s.planeStart = performance.now();
     s.dirty = true;
@@ -161,6 +185,11 @@ export function Globe({ origin, picks, activeId, spinning, onHover, onSelect }: 
     });
     resize.observe(box);
 
+    /** Turn the view away from home, stopping short of the poles. */
+    function turn(dLon: number, dLat: number) {
+      s.offset = [s.offset[0] + dLon, clamp(s.center[1] + s.offset[1] + dLat, -80, 80) - s.center[1]];
+    }
+
     function step(now: number) {
       const dt = Math.min(1, (now - last) / 1000);
       last = now;
@@ -176,14 +205,26 @@ export function Globe({ origin, picks, activeId, spinning, onHover, onSelect }: 
         if (t === 1) s.fly = null;
         moving = true;
       } else if (s.home) {
-        // Dragged maps drift back home, and the edge follows the farthest pick.
-        if (!s.dragging && (Math.abs(s.offset[0]) > 0.02 || Math.abs(s.offset[1]) > 0.02)) {
-          const k = still.matches ? 0 : Math.exp(-dt * 5);
-          s.offset = [s.offset[0] * k, s.offset[1] * k];
+        if (s.loose && !s.dragging) {
+          // Let go, it glides to a stop, waits, then opens back into the map.
+          const speed = Math.hypot(...s.velocity);
+          if (speed > 0.5 && !still.matches) {
+            turn(s.velocity[0] * dt, s.velocity[1] * dt);
+            const k = Math.exp(-dt * 3);
+            s.velocity = [s.velocity[0] * k, s.velocity[1] * k];
+            moving = true;
+          }
+          if (!s.hovered && now - s.touchedAt > REST_MS) s.loose = false;
+        }
+        const k = still.matches ? 0 : Math.exp(-dt * (s.loose ? 9 : 5));
+        if (!s.loose && (Math.abs(s.offset[0]) > 0.02 || Math.abs(s.offset[1]) > 0.02)) {
+          s.offset = [wrapLon(s.offset[0]) * k, s.offset[1] * k];
           moving = true;
         }
-        if (Math.abs(s.reach - s.reachTo) > 0.05) {
-          s.reach = still.matches ? s.reachTo : lerp(s.reachTo, s.reach, Math.exp(-dt * 5));
+        const [flatTo, reachTo] = s.loose ? [0, 90] : [1, s.reachTo];
+        if (Math.abs(s.flat - flatTo) > 0.0005 || Math.abs(s.reach - reachTo) > 0.05) {
+          s.flat = lerp(flatTo, s.flat, k);
+          s.reach = lerp(reachTo, s.reach, k);
           moving = true;
         }
       } else if (!s.dragging && !still.matches) {
@@ -193,6 +234,13 @@ export function Globe({ origin, picks, activeId, spinning, onHover, onSelect }: 
           s.center[0] + (s.velocity[0] - 7) * dt,
           clamp(lerp(18, s.center[1], Math.exp(-dt * 0.8)) + s.velocity[1] * dt, -80, 80),
         ];
+        moving = true;
+      }
+
+      if (!s.home && (s.flat > 0 || s.reach !== 90)) {
+        const k = still.matches ? 0 : Math.exp(-dt * 5);
+        s.flat = s.flat * k < 0.0005 ? 0 : s.flat * k;
+        s.reach = Math.abs(s.reach - 90) < 0.05 ? 90 : lerp(90, s.reach, k);
         moving = true;
       }
 
@@ -324,14 +372,22 @@ export function Globe({ origin, picks, activeId, spinning, onHover, onSelect }: 
       if (homePin.current && s.home) {
         const [x, y] = projection(s.home)!;
         homePin.current.style.transform = `translate(${x}px, ${y}px)`;
-        homePin.current.style.opacity = String(visible(s.home) ? clamp(s.flat * 3 - 2, 0, 1) : 0);
+        homePin.current.style.opacity = String(!visible(s.home) ? 0 : s.fly ? clamp(s.flat * 3 - 2, 0, 1) : 1);
       }
       const spots: { el: HTMLButtonElement; x: number; y: number; grow: number }[] = [];
       for (const [id, pinEl] of pins.current) {
         const ray = s.rays.get(id);
-        const at = ray && ray.grow > 0.3 && visible(ray.to) ? projection(ray.to) : null;
+        let at = ray && ray.grow > 0.3 ? projection(ray.to) : null;
+        let grow = ray ? clamp((ray.grow - 0.3) / 0.65, 0, 1) : 0;
+        if (at && !visible(ray!.to)) {
+          // Off the edge of the map: wait on the rim, in the right direction. Behind the globe: hide.
+          grow *= clamp(s.flat * 5 - 4, 0, 1);
+          const mid = size / 2;
+          const out = (mid - 16) / (Math.hypot(at[0] - mid, at[1] - mid) || 1);
+          at = grow ? [mid + (at[0] - mid) * out, mid + (at[1] - mid) * out] : null;
+        }
         pinEl.style.visibility = at ? "visible" : "hidden";
-        if (at) spots.push({ el: pinEl, x: at[0], y: at[1], grow: clamp((ray!.grow - 0.3) / 0.65, 0, 1) });
+        if (at) spots.push({ el: pinEl, x: at[0], y: at[1], grow });
       }
       // Nudge crowded pins apart so every number stays readable.
       const gap = size < 460 ? 19 : 25;
@@ -353,33 +409,60 @@ export function Globe({ origin, picks, activeId, spinning, onHover, onSelect }: 
       }
     }
 
-    // Drag to spin the globe, or to peek around the map.
+    // Drag to spin the globe. A map folds back into a globe first, because a
+    // flat map cannot turn without stretching every country on it.
     let grab: { x: number; y: number; time: number } | null = null;
     const down = (e: PointerEvent) => {
-      if ((e.target as HTMLElement).closest("button")) return;
-      grab = { x: e.clientX, y: e.clientY, time: performance.now() };
-      s.dragging = true;
-      box.setPointerCapture(e.pointerId);
+      if (e.button === 0) grab = { x: e.clientX, y: e.clientY, time: performance.now() };
     };
     const move = (e: PointerEvent) => {
       if (!grab) return;
-      const perPx = s.reach / (size / 2) * (s.home ? 1 : 0.7);
-      const now = performance.now();
-      const dx = -(e.clientX - grab.x) * perPx;
-      const dy = (e.clientY - grab.y) * perPx;
-      const secs = Math.max(0.008, (now - grab.time) / 1000);
-      if (s.home) s.offset = [s.offset[0] + dx, clamp(s.offset[1] + dy, -80, 80)];
-      else {
-        s.center = [s.center[0] + dx, clamp(s.center[1] + dy, -80, 80)];
-        s.velocity = [clamp(dx / secs, -240, 240), clamp(dy / secs, -120, 120)];
+      const px = e.clientX - grab.x, py = e.clientY - grab.y;
+      if (!s.dragging) {
+        // A few pixels of slack keeps a click on a pin a click.
+        if (Math.hypot(px, py) < 5) return;
+        s.dragging = true;
+        s.velocity = [0, 0];
+        box.setPointerCapture(e.pointerId);
+        if (s.home) {
+          if (s.fly) {
+            s.offset = [wrapLon(s.center[0] - s.home[0]), s.center[1] - s.home[1]];
+            s.center = s.home;
+            s.fly = null;
+          }
+          s.loose = true;
+        }
       }
+      const now = performance.now();
+      const perPx = lerp(DEG, s.reach, s.flat) / (size / 2);
+      const lat = clamp(s.center[1] + s.offset[1], -80, 80);
+      const dLon = (-px * perPx) / Math.max(0.35, Math.cos(lat / DEG));
+      const dLat = py * perPx;
+      const secs = Math.max(0.008, (now - grab.time) / 1000);
+      if (s.home) turn(dLon, dLat);
+      else s.center = [s.center[0] + dLon, clamp(s.center[1] + dLat, -80, 80)];
+      s.velocity = [clamp(dLon / secs, -240, 240), clamp(dLat / secs, -120, 120)];
       grab = { x: e.clientX, y: e.clientY, time: now };
     };
-    const up = () => { grab = null; s.dragging = false; };
+    const up = () => {
+      // Held still before letting go: stay put rather than fling.
+      if (grab && performance.now() - grab.time > 80) s.velocity = [0, 0];
+      grab = null;
+      s.dragging = false;
+      s.touchedAt = performance.now();
+    };
+    const enter = (e: PointerEvent) => { s.hovered = e.pointerType === "mouse"; };
+    const leave = () => {
+      s.hovered = false;
+      s.touchedAt = performance.now();
+      if (!s.dragging) grab = null;
+    };
     box.addEventListener("pointerdown", down);
     box.addEventListener("pointermove", move);
     box.addEventListener("pointerup", up);
     box.addEventListener("pointercancel", up);
+    box.addEventListener("pointerenter", enter);
+    box.addEventListener("pointerleave", leave);
 
     frame = requestAnimationFrame(step);
     return () => {
@@ -389,6 +472,8 @@ export function Globe({ origin, picks, activeId, spinning, onHover, onSelect }: 
       box.removeEventListener("pointermove", move);
       box.removeEventListener("pointerup", up);
       box.removeEventListener("pointercancel", up);
+      box.removeEventListener("pointerenter", enter);
+      box.removeEventListener("pointerleave", leave);
     };
   }, []);
 
