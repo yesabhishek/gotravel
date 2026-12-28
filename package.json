@@ -2,6 +2,8 @@
   "name": "gotravel",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "repository": "github:yesabhishek/gotravel",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

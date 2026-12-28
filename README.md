@@ -2,6 +2,8 @@
 
 Type your city and get the 20 best countries to visit next, ranked for *you*: trip cost, exchange rate, flight time, weather, festivals, food, visas and political stability.
 
+If it helps you pick a trip, [star the repo](https://github.com/yesabhishek/gotravel) so more people find it.
+
 ```bash
 npm install
 npm run dev      # http://localhost:3000
@@ -42,3 +44,11 @@ No API keys or environment variables. It deploys to Vercel as is.
 - `lib/live.ts`: live data and caching
 - `scripts/build-climate.mjs`: rebuilds `lib/climate.json`, needed after adding a destination
 - `lib/flights.ts`: picks the departure airport and dates for the Google Flights link
+
+## Contributing
+
+Issues and pull requests are welcome. Good places to start are `lib/destinations.ts` (daily costs, food ratings, festivals) and `lib/gateways.ts` (airports for each destination). Run `npm test` and `npm run lint` before you open a pull request.
+
+## License
+
+The code is [MIT](LICENSE). The data comes from the sources listed above and stays under their own terms.
