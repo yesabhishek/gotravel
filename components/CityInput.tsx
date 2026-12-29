@@ -107,6 +107,7 @@ export function CityInput({ city, onChoose }: Props) {
           <motion.ul
             id={`${id}-list`}
             role="listbox"
+            data-kepler-ignore
             aria-label="Matching cities"
             className="matches"
             initial={{ opacity: 0, y: -10, scale: 0.98 }}

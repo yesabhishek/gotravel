@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { KeplerScript } from "@/components/KeplerScript";
 import { gabarito } from "./font";
 import "./globals.css";
 
@@ -12,7 +13,10 @@ export const viewport: Viewport = { themeColor: "#ffffff", colorScheme: "light" 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={gabarito.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <KeplerScript />
+      </body>
     </html>
   );
 }

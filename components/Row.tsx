@@ -94,7 +94,7 @@ export function Row({ pick, place, origin, currency, dates, days, open, active, 
               </dl>
               <p className="links">
                 {route && dates.onSale && (
-                  <a className="button" href={faresUrl(route, dates.depart, dates.back)} target="_blank" rel="noreferrer">
+                  <a className="button" href={faresUrl(route, dates.depart, dates.back)} target="_blank" rel="noreferrer" onClick={() => window.kepler?.("fares checked", { country: dest.iso2 })}>
                     Check fares, {when}
                   </a>
                 )}

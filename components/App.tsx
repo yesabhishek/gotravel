@@ -53,6 +53,7 @@ export function App() {
       const res = await fetch(`/api/live?country=${next.iso2}&at=${next.lat.toFixed(1)},${next.lon.toFixed(1)}`, { signal: abort.signal });
       if (!res.ok) throw new Error();
       setLive(await res.json());
+      window.kepler?.("trips ranked");
     } catch {
       if (!abort.signal.aborted) setFailed(true);
     }
@@ -121,6 +122,7 @@ export function App() {
   }
 
   function pickForMe() {
+    window.kepler?.("random pick asked");
     clearTimeout(spinTimer.current);
     setOpenId(null);
     setHoverId(null);
@@ -143,6 +145,7 @@ export function App() {
   useEffect(() => () => clearTimeout(spinTimer.current), []);
 
   function toggleBoost(id: FactorId) {
+    if (!boosts.has(id)) window.kepler?.("priority picked", { priority: id });
     setBoosts((old) => {
       const next = new Set(old);
       if (!next.delete(id)) next.add(id);
@@ -157,7 +160,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <main className="app" data-stage={city ? "results" : "start"}>
-        <header className="ask">
+        <header className="ask" data-section="Your city">
           <div className="top">
             <p className="brand">
               {city ? (
@@ -194,7 +197,7 @@ export function App() {
           </AnimatePresence>
         </header>
 
-        <div className="map">
+        <div className="map" data-section="Globe">
           <Globe origin={city} picks={picks} activeId={activeId} spinning={spinning} onHover={spinning ? () => {} : setHoverId} onSelect={reveal} />
         </div>
 
@@ -218,7 +221,7 @@ export function App() {
                   ))}
                 </fieldset>
 
-                <div className="when">
+                <div className="when" data-section="Month and days">
                   <MonthStrip month={month} onChange={setMonth} />
                   <div className="days" role="group" aria-label="Trip length">
                     <motion.button type="button" aria-label="One day less" disabled={days <= 2} onClick={() => setDays(days - 1)} {...tap}>−</motion.button>
@@ -242,7 +245,7 @@ export function App() {
                 )}
 
                 <LayoutGroup>
-                  <div className="list">
+                  <div className="list" data-section="Ranked countries">
                     <Glow activeId={activeId} />
                     <ol>
                     <AnimatePresence mode="popLayout">
@@ -266,7 +269,7 @@ export function App() {
                   </div>
                 </LayoutGroup>
 
-                <footer>
+                <footer data-section="Before you book">
                   <h2>Before you book</h2>
                   <p>
                     Prices are estimates. Flight cost comes from distance, not live fares, and can be a third off either way. Daily costs assume a shared simple room, local food and public transport. Visa rules assume a passport from {countryName(city.iso2)}.
